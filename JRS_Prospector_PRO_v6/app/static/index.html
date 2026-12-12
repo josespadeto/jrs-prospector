@@ -1,0 +1,348 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JRS Prospector 5.4 · Validação de Identidade</title>
+<style>
+:root{
+ --bg:#090b0c;--panel:#101315;--panel2:#15191c;--ink:#f1efe8;--muted:#8c918f;
+ --line:#292e31;--lime:#c8ff36;--red:#ff6558;--gold:#d7b46a;--blue:#75a7ff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{width:min(1280px,calc(100% - 30px));margin:auto;padding:25px 0 60px}
+.top{display:flex;justify-content:space-between;gap:20px;align-items:start;border-bottom:1px solid var(--line);padding-bottom:18px}
+.brand small{display:block;color:var(--lime);font-size:.62rem;letter-spacing:.18em;font-weight:900}
+.brand h1{font-size:clamp(1.8rem,3vw,2.8rem);line-height:1;letter-spacing:-.05em;margin:8px 0 6px}
+.brand p{color:var(--muted);max-width:650px;font-size:.8rem;line-height:1.4;margin:0}
+.status{min-width:220px;border:1px solid var(--line);padding:12px;background:#0e1113}
+.status span,.status b,.status small{display:block}
+.status span{font-size:.55rem;letter-spacing:.13em;color:#777}
+.status b{font-size:.82rem;margin:4px 0}
+.status small{color:#777;font-size:.62rem}
+.status.ok b{color:var(--lime)}
+.status.warn b{color:var(--gold)}
+
+.quick-actions{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0 8px;align-items:center}
+.quick-actions button{border:1px solid #3a4145;background:#101416;color:#d9ddd9;padding:8px 12px;font-size:.7rem;cursor:pointer}
+.quick-actions button.primary-action{border-color:var(--lime);color:var(--lime)}
+.quick-actions button.danger{margin-left:auto;border-color:#5d3430;color:#ff9a91}
+.session-note{color:#777;font-size:.65rem;margin-bottom:15px}
+
+.grid{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);padding:18px}
+.panel-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;border-bottom:1px solid #1c2124;padding-bottom:8px}
+.panel-title h2{font-size:.85rem;margin:0;letter-spacing:.02em;color:#fff}
+.step{font-size:.6rem;color:var(--lime);letter-spacing:.13em;font-weight:bold}
+
+label{display:block;font-size:.6rem;letter-spacing:.08em;text-transform:uppercase;color:#8a8f8c;font-weight:800;margin:12px 0 5px}
+input,select{width:100%;background:#0b0d0e;color:#fff;border:1px solid #303538;padding:9px;font-size:.8rem;outline:none}
+input:focus,select:focus{border-color:var(--lime)}
+optgroup{background:#15191c;color:var(--lime);font-weight:bold}
+option{background:#0b0d0e;color:#fff}
+
+.row{display:grid;grid-template-columns:1fr 70px;gap:6px}
+.toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toggle{background:#0b0d0e;color:#aaa;border:1px solid #303538;padding:8px;font-size:.7rem;cursor:pointer;text-align:center}
+.toggle.active{background:rgba(200,255,54,.08);border-color:var(--lime);color:var(--lime);font-weight:bold}
+.info{background:#0b0d0e;border-left:2px solid var(--lime);padding:10px;margin-top:14px;color:#888;font-size:.7rem;line-height:1.4}
+
+.mainbtn{width:100%;border:0;background:var(--lime);color:#0a0b0b;font-weight:900;padding:12px;margin-top:16px;cursor:pointer;text-transform:uppercase;letter-spacing:.08em;font-size:.8rem;display:block}
+.mainbtn:disabled{opacity:.45;cursor:not-allowed}
+.configbtn{border:1px solid #3a3f42;background:transparent;color:#d8d8d2;padding:8px 10px;font-size:.7rem;cursor:pointer;width:100%;margin-top:8px;display:block}
+
+.results{min-height:460px}
+.empty{height:100%;min-height:380px;display:grid;place-items:center;text-align:center;color:#6e7471}
+.empty b{display:block;color:#aaa;font-size:1.1rem;margin-bottom:6px}
+
+.batch{border-top:1px solid var(--line);padding-top:20px;margin-top:20px}
+.batch:first-child{border-top:0;margin-top:0;padding-top:0}
+.batch-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.batch-tag{font-size:.6rem;letter-spacing:.14em;color:var(--lime);font-weight:900}
+.meta{font-size:.62rem;color:#717673}
+
+.output{color:#d8d9d3;font-size:.8rem;line-height:1.5;overflow:auto}
+.output table{border-collapse:collapse;width:100%;font-size:.68rem;margin:12px 0;min-width:850px}
+.output th,.output td{border:1px solid #303538;padding:7px;vertical-align:top;text-align:left}
+.output th{background:#171b1d;color:var(--lime)}
+.output a{color:var(--blue);word-break:break-all}
+
+.sources{margin-top:15px;border-top:1px dashed #303538;padding-top:10px}
+.sources summary{cursor:pointer;color:#999;font-size:.68rem}
+.sources a{display:block;color:#7faaff;font-size:.65rem;margin:5px 0;word-break:break-all}
+
+.continue{display:block;margin:20px auto 0;border:1px solid var(--lime);color:var(--lime);background:transparent;padding:10px 14px;font-weight:800;cursor:pointer}
+.loader{padding:50px 0;text-align:center;color:#8b908e}
+.pulse{width:14px;height:14px;border-radius:50%;background:var(--lime);margin:0 auto 12px;animation:p 1s infinite}
+@keyframes p{50%{opacity:.25;transform:scale(.65)}}
+.error{background:rgba(255,101,88,.08);border:1px solid #603834;color:#ff8b80;padding:12px;font-size:.72rem;margin:12px 0}
+
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.75);display:none;place-items:center;z-index:50;padding:15px}
+.modal.open{display:grid}
+.modalbox{width:min(500px,100%);background:#111416;border:1px solid #34393b;padding:22px}
+.modalbox h2{margin-top:0;font-size:1.1rem}
+.modalbox p{color:#8f9492;font-size:.75rem;line-height:1.4}
+.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.secondary{border:1px solid #444;background:transparent;color:#ddd;padding:8px 12px;cursor:pointer;font-size:.75rem}
+.save{border:0;background:var(--lime);color:#000;padding:8px 12px;font-weight:900;cursor:pointer;font-size:.75rem}
+
+@media(max-width:880px){.grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <div class="top">
+   <div class="brand"><small>JRS WEB STUDIO · PROSPECTOR 5.4</small><h1>Dossiê de<br>Prospecção</h1><p>Encontre oportunidades, valide a identidade digital e gere o Dossiê Inteligente.</p></div>
+   <div id="status" class="status warn"><span>MOTOR DE PESQUISA</span><b>verificando…</b><small>IA + pesquisa web</small></div>
+ </div>
+ <div class="quick-actions">
+   <button id="messages" class="primary-action">Mensagens de abordagem</button>
+   <button id="export">Exportar pesquisa</button>
+   <button id="clearSession">Nova pesquisa</button>
+   <button id="shutdown" class="danger">Encerrar JRS</button>
+ </div>
+ <div class="session-note">A pesquisa em andamento é preservada no navegador.</div>
+
+ <div class="grid">
+  <section class="panel">
+   <div class="panel-title"><h2>Configurar investigação</h2><span class="step">01</span></div>
+   <div class="row"><div><label>Cidade / região</label><input id="cidade" placeholder="Brasília"></div><div><label>UF</label><input id="uf" maxlength="2" placeholder="DF"></div></div>
+   
+   <label>Nicho / atividade</label>
+   <select id="nicho" aria-label="Escolha o nicho ou atividade">
+    <option value="">Clique para escolher o nicho…</option>
+    <optgroup label="Saúde e cuidados">
+     <option>Odontologia</option><option>Clínica médica</option><option>Fisioterapia</option><option>Psicologia</option><option>Nutrição</option><option>Estética e harmonização</option><option>Farmácia</option><option>Clínica veterinária</option><option>Ótica</option><option>Cuidados para idosos</option>
+    </optgroup>
+    <optgroup label="Serviços residenciais e técnicos">
+     <option>Chaveiro</option><option>Eletricista</option><option>Encanador</option><option>Instalação e manutenção de ar-condicionado</option><option>Dedetizadora</option><option>Limpeza residencial e comercial</option><option>Reformas e construção</option><option>Pintura residencial</option><option>Marcenaria</option><option>Serralheria</option><option>Vidraçaria</option><option>Jardinagem e paisagismo</option><option>Assistência técnica de eletrodomésticos</option><option>Segurança eletrônica</option><option>Energia solar</option>
+    </optgroup>
+    <optgroup label="Automóveis e transporte">
+     <option>Oficina mecânica</option><option>Autoelétrica</option><option>Funilaria e pintura</option><option>Estética automotiva</option><option>Borracharia</option><option>Guincho</option><option>Locadora de veículos</option><option>Motoboy e entregas</option>
+    </optgroup>
+    <optgroup label="Beleza e bem-estar">
+     <option>Salão de beleza</option><option>Barbearia</option><option>Manicure e pedicure</option><option>Massagem e terapias</option><option>Academia</option><option>Pilates</option><option>Personal trainer</option>
+    </optgroup>
+    <optgroup label="Alimentação e eventos">
+     <option>Restaurante</option><option>Pizzaria</option><option>Hamburgueria</option><option>Padaria</option><option>Confeitaria</option><option>Buffet e eventos</option><option>Marmitas e delivery</option><option>Bar e lanchonete</option>
+    </optgroup>
+    <optgroup label="Serviços profissionais">
+     <option>Advocacia</option><option>Contabilidade</option><option>Imobiliária e corretor de imóveis</option><option>Arquitetura</option><option>Engenharia</option><option>Fotografia e vídeo</option><option>Gráfica e comunicação visual</option><option>Marketing e mídias sociais</option><option>Consultoria empresarial</option><option>Seguros</option><option>Despachante</option>
+    </optgroup>
+    <optgroup label="Educação, comércio e outros">
+     <option>Escola e reforço escolar</option><option>Curso profissionalizante</option><option>Escola de idiomas</option><option>Pet shop</option><option>Loja de roupas</option><option>Loja de móveis</option><option>Material de construção</option><option>Floricultura</option><option>Turismo e agência de viagens</option><option>Hotel e pousada</option><option>Outro nicho — digitar</option>
+    </optgroup>
+   </select>
+   <input id="nichoOutro" hidden style="margin-top:6px" placeholder="Digite o nicho ou atividade">
+   
+   <label>Excluir franquias e redes?</label>
+   <div class="toggles" id="franquias"><button class="toggle active" data-value="true">Sim</button><button class="toggle" data-value="false">Não</button></div>
+   
+   <label>Considerar autônomos?</label>
+   <div class="toggles" id="autonomos"><button class="toggle active" data-value="true">Sim</button><button class="toggle" data-value="false">Não</button></div>
+   
+   <label>Priorizar deficiência digital?</label>
+   <div class="toggles" id="deficiencia"><button class="toggle active" data-value="true">Sim</button><button class="toggle" data-value="false">Não</button></div>
+   
+   <label>Leads desejados no lote</label>
+   <input id="lote" type="number" min="3" max="30" value="10">
+   
+   <label>Modo de prospecção</label>
+   <select id="modo">
+    <option value="misto">Misto (Sem site + Redesign)</option>
+    <option value="sem_site">Sem site (Apenas redes sociais)</option>
+    <option value="redesign">Redesign (Sites problemáticos)</option>
+   </select>
+   
+   <button id="start" class="mainbtn">INICIAR PROSPECÇÃO</button>
+   <button id="config" class="configbtn">Configurar ferramenta de IA</button>
+  </section>
+
+  <section class="panel results">
+    <div class="panel-title"><h2>Investigação</h2><span class="step">02</span></div>
+    <div id="results"><div class="empty"><div><b>Nenhuma pesquisa executada.</b>Preencha os critérios e inicie a prospecção.</div></div></div>
+  </section>
+ </div>
+</div>
+
+<div id="modal" class="modal">
+ <div class="modalbox">
+  <h2>Configurar ferramenta de IA</h2>
+  <p>Escolha o provedor e insira sua API key ou token para habilitar o raciocínio da IA.</p>
+  <label>Ferramenta</label>
+  <select id="provider">
+   <option value="qwen">Qwen · Hugging Face</option>
+   <option value="deepseek">DeepSeek · Hugging Face</option>
+   <option value="groq">GroqCloud (gsk_…)</option>
+   <option value="claude">Claude · Anthropic (sk-ant-…)</option>
+  </select>
+  <label id="credentialLabel">Token Hugging Face</label>
+  <input id="apiKey" type="password" placeholder="hf_…">
+  <p id="savedCredential" style="font-size:.65rem;color:#888"></p>
+  <label>Modelo</label>
+  <input id="model">
+  <div class="modal-actions">
+   <button id="cancelCfg" class="secondary">Cancelar</button>
+   <button id="saveCfg" class="save">Salvar</button>
+  </div>
+  <div id="cfgError"></div>
+ </div>
+</div>
+
+<script>
+let busy=false;
+const $=s=>document.querySelector(s);
+
+function nichoValue(){
+ return $('#nicho').value==='Outro nicho — digitar'?$('#nichoOutro').value.trim():$('#nicho').value.trim();
+}
+
+function updateNichoOutro(){
+ const custom=$('#nicho').value==='Outro nicho — digitar';
+ $('#nichoOutro').hidden=!custom;
+ if(custom)setTimeout(()=>$('#nichoOutro').focus(),0);
+}
+
+function bindToggle(id){
+ document.querySelectorAll(`#${id} .toggle`).forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(`#${id} .toggle`).forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+ });
+}
+['franquias','autonomos','deficiencia'].forEach(bindToggle);
+const val=id=>document.querySelector(`#${id} .active`).dataset.value==="true";
+
+function inline(t){return String(t??'').replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/\*\*(.+?)\*\*/g,"<strong>$1</strong>").replace(/`(.+?)`/g,"<code>$1</code>").replace(/(https?:\/\/[^\s<"')\]]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
+
+function md(mdText){
+ const lines=String(mdText||"").split("\n"); let out="", table=[];
+ const flush=()=>{if(!table.length)return;let rows=table.filter(r=>!/^\|?[\s:|-]+\|?$/.test(r));out+="<div style='overflow:auto'><table>";rows.forEach((r,i)=>{const c=r.split("|").map(x=>x.trim()).filter(Boolean);const tag=i===0?"th":"td";out+="<tr>"+c.map(x=>`<${tag}>${inline(x)}</${tag}>`).join("")+"</tr>"});out+="</table></div>";table=[]};
+ lines.forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){table.push(l)}else{flush();if(/^#{1,3}\s+/.test(l))out+=`<h3>${inline(l.replace(/^#{1,3}\s+/,""))}</h3>`;else if(l.trim())out+=`<p>${inline(l)}</p>`}});flush();return out;
+}
+
+async function status(){
+ try{
+  const r=await fetch('/api/status');
+  const d=await r.json();
+  window.jrsStatus=d;
+  const el=$('#status');
+  el.className='status '+(d.configured?'ok':'warn');
+  el.querySelector('b').textContent=d.configured?'pronto para pesquisar':'credencial não configurada';
+  el.querySelector('small').textContent=d.configured?`${d.provider.toUpperCase()} · ${d.model}`:'Clique em Configurar IA';
+ }catch(e){}
+}
+
+const credentialInfo={
+ qwen:{label:'Token Hugging Face',placeholder:'hf_…',statusKey:'has_hf_token'},
+ deepseek:{label:'Token Hugging Face',placeholder:'hf_…',statusKey:'has_hf_token'},
+ claude:{label:'API Key Anthropic',placeholder:'sk-ant-…',statusKey:'has_anthropic_key'},
+ groq:{label:'API Key Groq',placeholder:'gsk_…',statusKey:'has_groq_key'}
+};
+
+function providerFields(){
+ const p=$('#provider').value, info=credentialInfo[p]||credentialInfo.qwen;
+ $('#credentialLabel').textContent=info.label;
+ $('#apiKey').placeholder=info.placeholder;
+ $('#model').value=(window.jrsStatus?.models||{})[p]||'';
+ const saved=window.jrsStatus?.[info.statusKey];
+ $('#savedCredential').textContent=saved?'Existe credencial salva. Deixe vazio para manter.':'Sem credencial salva.';
+}
+
+$('#provider').onchange=providerFields;
+$('#nicho').onchange=updateNichoOutro;
+
+$('#config').onclick=()=>{
+ const d=window.jrsStatus||{};
+ $('#provider').value=d.provider||'qwen';
+ providerFields();
+ $('#modal').classList.add('open');
+};
+$('#cancelCfg').onclick=()=>$('#modal').classList.remove('open');
+
+$('#saveCfg').onclick=async()=>{
+ const err=$('#cfgError'); err.innerHTML='';
+ try{
+  const r=await fetch('/api/config',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({provider:$('#provider').value,credential:$('#apiKey').value,model:$('#model').value})
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.detail||'Falha ao salvar');
+  $('#modal').classList.remove('open');
+  $('#apiKey').value='';
+  await status();
+ }catch(e){err.innerHTML=`<div class="error">${inline(e.message)}</div>`}
+};
+
+function loader(){return '<div class="loader"><div class="pulse"></div>Pesquisando, validando sites e invocando IA… (pode levar 1–3 minutos)</div>'}
+
+const S={batch:0,keys:[],blocks:[],params:null};
+function persist(){try{localStorage.setItem('jrs_session',JSON.stringify(S))}catch(e){}}
+function restore(){try{const d=JSON.parse(localStorage.getItem('jrs_session')||'null');if(d&&Array.isArray(d.blocks)&&d.blocks.length){Object.assign(S,d);render()}}catch(e){}}
+
+function render(err){
+ let h=S.blocks.map(b=>`<article class="batch"><div class="batch-head"><span class="batch-tag">LOTE ${String(b.n).padStart(2,'0')}</span><span class="meta">${inline(b.model)}</span></div><div class="output">${md(b.text)}</div></article>`).join('');
+ if(err)h=`<div class="error">${inline(err)}</div>`+h;
+ if(S.blocks.length)h+=`<button class="continue" id="more">BUSCAR MAIS CLIENTES (${S.keys.length} já listados)</button>`;
+ $('#results').innerHTML=h||'<div class="empty"><div><b>Nenhuma pesquisa executada.</b>Preencha os critérios e inicie a prospecção.</div></div>';
+ const m=$('#more');if(m)m.onclick=()=>run(true);
+}
+
+async function run(more){
+ if(busy)return;
+ more=more===true;
+ let p;
+ if(more&&S.params){p=S.params}else{
+  const cidade=$('#cidade').value.trim(), uf=$('#uf').value.trim(), nicho=nichoValue();
+  if(!cidade||!uf||!nicho){alert('Preencha Cidade, UF e escolha ou digite um Nicho.');return}
+  const lote=Math.min(30,Math.max(3,+$('#lote').value||10));
+  p={cidade,uf,nicho,excluir_franquias:val('franquias'),considerar_autonomos:val('autonomos'),prioridade_deficiencia:val('deficiencia'),lote,modo:$('#modo').value};
+  S.batch=0;S.keys=[];S.blocks=[];S.params=p;
+ }
+ busy=true; $('#start').disabled=true;
+ const mb=$('#more'); if(mb){mb.disabled=true;mb.textContent='Buscando mais clientes… (1–3 min)'}
+ else $('#results').innerHTML=loader();
+ try{
+  const r=await fetch('/api/search',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({...p,batch_num:S.batch+1,previous_keys:S.keys.slice(-1000)})
+  });
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.detail||'Falha na busca');
+  S.batch++; S.keys.push(...(d.keys||[])); S.blocks.push({n:S.batch,model:d.model,text:d.text});
+  persist(); render();
+ }catch(e){
+  render(e.message);
+ }finally{
+  busy=false; $('#start').disabled=false;
+ }
+}
+
+function exportCsv(){
+ const rows=[];
+ S.blocks.forEach(b=>String(b.text).split("\n").forEach(l=>{
+  if(!/^\s*\|.*\|\s*$/.test(l)||/^\|?[\s:|-]+\|?$/.test(l))return;
+  const c=l.trim().replace(/^\||\|$/g,'').split('|').map(x=>x.trim());
+  if(c[0]==='Código'&&rows.length)return;
+  rows.push(c);
+ }));
+ if(!rows.length){alert('Nada para exportar ainda.');return}
+ const csv='﻿'+rows.map(r=>r.map(x=>`"${x.replace(/"/g,'""')}"`).join(';')).join('\r\n');
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+ a.download=`jrs-prospeccao-${new Date().toISOString().slice(0,10)}.csv`;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+$('#export').onclick=exportCsv;
+$('#clearSession').onclick=()=>{if(busy)return;if(S.blocks.length&&!confirm('Apagar a pesquisa atual?'))return;S.batch=0;S.keys=[];S.blocks=[];S.params=null;try{localStorage.removeItem('jrs_session')}catch(e){}render()};
+
+$('#start').onclick=()=>run(false);
+$('#shutdown').onclick=async()=>{if(confirm('Encerrar JRS Prospector?')){await fetch('/api/shutdown',{method:'POST'});document.body.innerHTML='<p style="padding:30px;color:#fff">JRS Prospector Encerrado.</p>'}};
+status();
+restore();
+</script>
+</body>
+</html>

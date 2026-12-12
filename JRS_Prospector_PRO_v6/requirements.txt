@@ -1,0 +1,8 @@
+anthropic
+beautifulsoup4
+ddgs
+fastapi
+groq
+httpx
+pydantic
+uvicorn
